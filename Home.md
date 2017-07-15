@@ -6,7 +6,7 @@
 **Output**: costruzione dei Knowledge Graph relativi agli articoli e agli autori secondo l'ontologia di dominio di DBLP [SwetoDBLP](http://knoesis.org/swetodblp).
 
 ### Scopo
-Il progetto prevede l'uso di diversi tool per trasformare in diversi grafi i dati in input, fonderli e arricchirli, al fine di costruire dei Knowledge Graph su articoli e autori di ricerche scientifiche.
+Il progetto prevede l'uso di vari tool per trasformare in diversi grafi i dati in input, fonderli e arricchirli, al fine di costruire dei Knowledge Graph su articoli e autori di ricerche scientifiche.
 
 ### Uso
 - Creare i grafi di citazioni tra articoli e tra autori in formato .graphml tramite il tool [dblp](https://github.com/fcibecchini/dblp)
@@ -27,14 +27,14 @@ Il progetto prevede l'uso di diversi tool per trasformare in diversi grafi i dat
     create index on :Paper(name);
     ````
   - All'interno di una shell Neo4J: `neo4-shell`
-    ```
+    ````
     import-graphml -i paper-citation-graph.graphml -r PAPER_REFERENCE -b 20000 -c -t
-    import-graphml -i author-citation-graph.graphml -r AUTHOR_REFERENCE -b 20000 -c -t`
+    import-graphml -i author-citation-graph.graphml -r AUTHOR_REFERENCE -b 20000 -c -t
     ````
 
 - Creare l'ontologia aggiornata di SwetoDBLP tramite [swetoDBLP Parser](https://github.com/fcibecchini/swetodblp_parser)
 - Importare l'ontologia ottenuta in `output.xml` (in formato RDF/XML) su [BlazeGraph](https://www.blazegraph.com/download/)
-- Lanciare lo [script Spark](./spark-job.sh) specificando i seguenti parametri: 
+- Lanciare lo [script Spark](./spark-job.sh) per fondere i grafi di Neo4J e Blazegraph, specificando i seguenti parametri: 
   - Indirizzo del driver Java di Neo4j (ad es. [bolt://localhost:7687](bolt://localhost:7687))
   - Username di Neo4j
   - Password di Neo4j
@@ -42,3 +42,42 @@ Il progetto prevede l'uso di diversi tool per trasformare in diversi grafi i dat
   - Numero di nodi da aggiornare per ogni batch
   - Indice del primo nodo articolo (paper.name, in Neo4J) da processare
   - Indice dell'ultimo nodo articolo (paper.name, in Neo4J) da processare
+
+- Una volta eseguito il job, è possibile interrogare BlazeGraph per ottenere dei Knowledge Graph di autori e articoli
+  - Esempio di query SPARQL che restituisce informazioni su un autore (a profondità limitata)
+    ````
+    construct {?s ?p ?o} 
+    where { {?s foaf:name "Tim Berners-Lee" . ?s ?p ?o} 
+            union {?o foaf:name "Tim Berners-Lee" . 
+                   ?s ?p ?seq . ?seq rdf:type rdf:Seq . ?seq ?x ?o }
+            union {?auth foaf:name "Tim Berners-Lee" . 
+                   ?s ?x ?seq . ?seq rdf:type rdf:Seq . ?seq ?d ?auth .
+                   ?s rdfs:label ?o . 
+                   bind(rdfs:label as ?p) }
+           }
+    ````
+  - Esempio analogo con un articolo
+    ````
+    PREFIX opus: <http://lsdis.cs.uga.edu/projects/semdis/opus#>
+    PREFIX bibo: <http://purl.org/ontology/bibo#>
+
+    construct {?s ?p ?o} 
+    where { {?s rdfs:label "Clustering Web pages based on their structure" . ?s ?p ?o 
+          . filter(?p != opus:author)} 
+        union
+        {?art rdfs:label "Clustering Web pages based on their structure" . ?art opus:cites 
+         ?s . ?s rdfs:label ?o bind(rdfs:label as ?p )} 
+        union
+        {?art rdfs:label "Clustering Web pages based on their structure" . 
+         ?art bibo#citedBy ?s . ?s rdfs:label ?o bind(rdfs:label as ?p )} 
+        union
+      	{?s rdfs:label "Clustering Web pages based on their structure" . 
+         ?s opus:author ?seq . ?seq ?x ?o . ?o rdf:type foaf:Person . bind(opus:author as ?p)} 
+        union
+        {?art rdfs:label "Clustering Web pages based on their structure" . 
+         ?art opus:author ?seq . ?seq ?x ?s . ?s rdf:type foaf:Person . ?s foaf:name ?o . bind(foaf:name as ?p)}
+      }
+    ````
+  - Esportare le query risultati come "export.csv" e salvarle nella root del progetto
+  - Trasformare il CSV in documento JSON tramite [KGWriter.java](https://github.com/Lonko/bigdata_project/blob/master/src/main/java/main/KGWriter.java)
+  - Visualizzare il Knowledge Graph tramite il tool [RDF4U](https://github.com/Rathachai/rdf4u) fornendo il JSON in input
