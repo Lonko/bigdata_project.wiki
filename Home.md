@@ -34,7 +34,7 @@ Il progetto prevede l'uso di vari tool per trasformare in diversi grafi i dati i
 
 - Creare l'ontologia aggiornata di SwetoDBLP tramite [swetoDBLP Parser](https://github.com/fcibecchini/swetodblp_parser)
 - Importare l'ontologia ottenuta in `output.xml` (in formato RDF/XML) su [BlazeGraph](https://www.blazegraph.com/download/)
-- Lanciare lo [script Spark](./spark-job.sh) per fondere i grafi di Neo4J e Blazegraph, specificando i seguenti parametri: 
+- Lanciare lo [script Spark](https://github.com/Lonko/bigdata_project/blob/master/spark-job.sh) per fondere i grafi di Neo4J e Blazegraph, specificando i seguenti parametri: 
   - Indirizzo del driver Java di Neo4j (ad es. [bolt://localhost:7687](bolt://localhost:7687))
   - Username di Neo4j
   - Password di Neo4j
