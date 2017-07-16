@@ -36,7 +36,7 @@ Il progetto prevede l'uso di vari tool per trasformare in diversi grafi i dati i
 - Importare l'ontologia ottenuta in `output.xml` (in formato RDF/XML) su [BlazeGraph](https://www.blazegraph.com/download/)
 - Lanciare spark-submit con la seguente configurazione per fondere i grafi di Neo4J e Blazegraph: 
   ````
-  spark-submit \
+  $SPARK_HOME/bin/spark-submit \
 	--class "main.Main" \
 	--master yarn \
 	--driver-memory 12g \
