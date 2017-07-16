@@ -34,14 +34,27 @@ Il progetto prevede l'uso di vari tool per trasformare in diversi grafi i dati i
 
 - Creare l'ontologia aggiornata di SwetoDBLP tramite [swetoDBLP Parser](https://github.com/fcibecchini/swetodblp_parser)
 - Importare l'ontologia ottenuta in `output.xml` (in formato RDF/XML) su [BlazeGraph](https://www.blazegraph.com/download/)
-- Lanciare lo [script Spark](https://github.com/Lonko/bigdata_project/blob/master/spark-job.sh) per fondere i grafi di Neo4J e Blazegraph, specificando i seguenti parametri: 
-  - Indirizzo del driver Java di Neo4j (ad es. [bolt://localhost:7687](bolt://localhost:7687))
-  - Username di Neo4j
-  - Password di Neo4j
-  - SPARQL Endpoint di BlazeGraph (ad es. [http://localhost:9999/blazegraph](http://localhost:9999/blazegraph))
-  - Numero di nodi da aggiornare per ogni batch
-  - Indice del primo nodo articolo (paper.name, in Neo4J) da processare
-  - Indice dell'ultimo nodo articolo (paper.name, in Neo4J) da processare
+- Lanciare spark-submit con la seguente configurazione per fondere i grafi di Neo4J e Blazegraph: 
+  ````
+  spark-submit \
+	--class "main.Main" \
+	--master yarn \
+	--driver-memory 12g \
+	--conf spark.neo4j.bolt.url=<url> \
+	--conf spark.neo4j.bolt.user=<user> \
+	--conf spark.neo4j.bolt.password=<password> \
+	--packages neo4j-contrib:neo4j-spark-connector:2.0.0-M2,graphframes:graphframes:0.2.0-spark2.0-s_2.11,com.blazegraph:bigdata-core:2.0.0 \
+	./bdproject-0.0.1-SNAPSHOT.jar \
+	<blazegraph.url> kb <batch.size> <index.first> <index.last>
+  ````
+  Parametri: 
+    - Indirizzo del driver Java di Neo4j (es. [bolt://localhost:7687](bolt://localhost:7687))
+    - Username di Neo4j
+    - Password di Neo4j
+    - SPARQL Endpoint di BlazeGraph (es. [http://localhost:9999/blazegraph](http://localhost:9999/blazegraph))
+    - Numero di nodi da aggiornare per ogni batch
+    - Indice del primo nodo articolo (paper.name, in Neo4J) da processare
+    - Indice dell'ultimo nodo articolo (paper.name, in Neo4J) da processare
 
 - Una volta eseguito il job, è possibile interrogare BlazeGraph per ottenere dei Knowledge Graph di autori e articoli
   - Esempio di query SPARQL che restituisce informazioni su un autore (a profondità limitata)
